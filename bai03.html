@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chat Box</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f0f0f0;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    .chat-container {
+      width: 100%;
+      max-width: 500px;
+      background: #fff;
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .chat-history {
+      flex: 1;
+      padding: 10px;
+      overflow-y: auto;
+    }
+    .bubble {
+      max-width: 70%;
+      padding: 10px;
+      margin: 5px;
+      border-radius: 10px;
+      word-wrap: break-word;
+      position: relative;
+    }
+    .bubble.user {
+      background: #d1e7dd;
+      align-self: flex-end;
+    }
+    .bubble.bot {
+      background: #f8d7da;
+      align-self: flex-start;
+    }
+    .timestamp {
+      font-size: 10px;
+      color: #555;
+      margin-top: 2px;
+    }
+    .chat-input {
+      display: flex;
+      border-top: 1px solid #ccc;
+    }
+    .chat-input input {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      outline: none;
+    }
+    .chat-input button {
+      padding: 10px 15px;
+      border: none;
+      background: #007bff;
+      color: white;
+      cursor: pointer;
+    }
+    .chat-input button:hover {
+      background: #0056b3;
+    }
+  </style>
+</head>
+<body>
+  <div class="chat-container">
+    <div id="chatHistory" class="chat-history"></div>
+    <div class="chat-input">
+      <input type="text" id="chatInput" placeholder="Nhập tin nhắn...">
+      <button onclick="sendMessage()">Gửi</button>
+    </div>
+  </div>
+
+  <script>
+    const storageKey = "chat_history";
+    let messages = [];
+
+    // Escape input để chống XSS
+    function escapeHTML(str) {
+      return str.replace(/[&<>"']/g, function(m) {
+        return ({
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#39;'
+        })[m];
+      });
+    }
+
+    // Load từ LocalStorage
+    window.onload = function() {
+      const saved = localStorage.getItem(storageKey);
+      if (saved) {
+        messages = JSON.parse(saved);
+        messages.forEach(m => renderMessage(m));
+      }
+    };
+
+    function sendMessage() {
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim();
+      if (!text) return;
+      const safeText = escapeHTML(text);
+      const msg = { sender: "user", text: safeText, time: new Date().toLocaleTimeString() };
+      messages.push(msg);
+      renderMessage(msg);
+      saveMessages();
+      input.value = "";
+
+      // Fake bot reply sau 2s
+      setTimeout(() => {
+        const reply = { sender: "bot", text: "Bot trả lời: " + safeText, time: new Date().toLocaleTimeString() };
+        messages.push(reply);
+        renderMessage(reply);
+        saveMessages();
+      }, 2000);
+    }
+
+    function renderMessage(msg) {
+      const history = document.getElementById("chatHistory");
+      const bubble = document.createElement("div");
+      bubble.className = "bubble " + msg.sender;
+      bubble.innerHTML = msg.text + `<div class="timestamp">${msg.time}</div>`;
+      history.appendChild(bubble);
+      history.scrollTop = history.scrollHeight;
+    }
+
+    function saveMessages() {
+      localStorage.setItem(storageKey, JSON.stringify(messages));
+    }
+  </script>
+</body>
+</html>
